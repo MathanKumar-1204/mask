@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "node --test tests/"
+    "test": "node --test \"tests/*.test.js\""
   },
   "dependencies": {
     "framer-motion": "^15.0.1",

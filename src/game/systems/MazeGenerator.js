@@ -24,7 +24,8 @@ export class EndlessMazeGenerator {
     this.rows = [];
     this.chunks = [];
     this.start = { x: 7, r: 1 };
-    this.frontier = [this.start];
+    this.confirmed = [];
+    this.lastStops = [];
     this.stats = { attempts: 0, fallbacks: 0 };
   }
 
@@ -56,8 +57,15 @@ export class EndlessMazeGenerator {
     }
     if (!result.ok) {
       this.stats.fallbacks++;
-      const rows = this.carve(index);
-      for (let i = 0; i < CH; i++) rows[i][7] = TILE.EMPTY;
+      // Guaranteed fallback: an open sanctuary chamber with no boundary wall.
+      // The previous chunk was validated to reach its top row, and from any
+      // spot in an empty room a single upward slide reaches the chamber's top.
+      const rows = Array.from({ length: CH }, () => {
+        const row = new Uint8Array(W).fill(TILE.EMPTY);
+        row[0] = TILE.WALL;
+        row[W - 1] = TILE.WALL;
+        return row;
+      });
       this.installRows(base, rows);
       result = this.validate(base);
     }
@@ -76,9 +84,16 @@ export class EndlessMazeGenerator {
     result = this.placeSpikes(chunk, result);
     this.placeHazards(chunk, result);
     this.placeItems(chunk, result);
-    this.frontier = result.stops.length ? result.stops : this.frontier;
+    if (index > 0) this.confirmed[index - 1] = result.confirm;
+    this.lastStops = result.stops;
     this.chunks.push(chunk);
     return chunk;
+  }
+
+  /** True if every tile from row r+1 up to (but excluding) row `top` is open in column x. */
+  clearAbove(x, r, top) {
+    for (let y = r + 1; y < top; y++) if (this.getTile(x, y) === TILE.WALL) return false;
+    return true;
   }
 
   installRows(base, rows) {
@@ -140,53 +155,88 @@ export class EndlessMazeGenerator {
       // Safe starting corridor.
       for (let x = 1; x < W - 1; x++) rows[1][x] = TILE.EMPTY;
     } else {
-      // Openings in the boundary wall connecting to the previous chunk.
+      // Openings in the boundary wall connecting to the previous chunk. The
+      // player can only use an opening if a slide can carry them up into it,
+      // so favour columns with a reachable stop below a clear vertical run.
       const count = rng.int(2, 3);
-      const xs = rng.shuffle(Array.from({ length: CELLS_X }, (_, i) => 1 + 2 * i)).slice(0, count);
+      const cols = rng.shuffle(Array.from({ length: CELLS_X }, (_, i) => 1 + 2 * i));
+      const base = index * CH;
+      const usable = cols.filter((x) => this.lastStops.some((st) => st.x === x && this.clearAbove(x, st.r, base)));
+      const xs = [...new Set([...usable.slice(0, rng.int(1, 2)), ...cols])].slice(0, count);
       for (const x of xs) rows[0][x] = TILE.EMPTY;
     }
     return rows;
   }
 
-  /** Slide-graph validation over the window [base - CH, base + CH). */
+  /**
+   * Slide-graph validation of a freshly installed chunk.
+   *
+   * The window spans the new chunk plus three real chunks below it, starting
+   * from stops that were reachable in the previous validation. It requires:
+   *  - the top row of the new chunk is reachable,
+   *  - no stop in the previous or new chunk is a soft-lock,
+   *  - no column is open for the chunk's full height.
+   */
   validate(base) {
-    const lo = Math.max(0, base - CH);
+    const lo = Math.max(0, base - 3 * CH);
     const hi = base + CH - 1;
     const height = hi - lo + 1;
+    // Conservative boundaries: the not-yet-generated space above counts as a
+    // way onward (EXIT) but never as a place to stop, and slides that leave
+    // through the bottom of the window are discarded (SPIKE). Every stop found
+    // is therefore reachable no matter what is generated later, and future
+    // chunks can only add routes, never remove them.
     const getTile = (x, y) => {
       const r = hi - y;
-      if (x < 0 || x >= W || r < lo || r > hi) return TILE.WALL;
+      if (x <= 0 || x >= W - 1) return TILE.WALL;
+      if (r > hi) return TILE.EXIT;
+      if (r < lo) return lo === 0 ? TILE.WALL : TILE.SPIKE;
       return this.rows[r][x];
     };
-    const starts = this.frontier
+    // Start from stops two chunks down: those were confirmed with the chunk
+    // above them already in place, so they are genuinely reachable.
+    const idx = Math.floor(base / CH);
+    const anchor = idx >= 2 ? this.confirmed[idx - 2] || [] : [];
+    const starts = anchor
       .filter((s) => s.r >= lo && s.r <= hi && getTile(s.x, hi - s.r) !== TILE.WALL)
       .map((s) => ({ x: s.x, y: hi - s.r }));
     if (!starts.length) starts.push({ x: this.start.x, y: hi - this.start.r });
-    const goalRow = base + CH - 1;
-    const res = exploreSlideGraph({
-      width: W,
-      height,
-      getTile,
-      starts,
-      isGoal: (x, y) => hi - y >= goalRow,
-    });
-    const locksInChunk = res.softLocks.filter((s) => hi - s.y >= base);
+    const res = exploreSlideGraph({ width: W, height, getTile, starts });
+    const lockFloor = Math.max(0, base - CH);
+    const locks = res.softLocks.filter((s) => hi - s.y >= lockFloor);
     const stops = [];
+    const confirm = [];
     for (const st of res.visited.values()) {
       const r = hi - st.y;
       if (r >= base) stops.push({ x: st.x, r });
+      else if (r >= lockFloor) confirm.push({ x: st.x, r });
     }
     const traversed = [];
+    const seen = new Set();
     for (const idx of res.traversed) {
       const x = idx % W;
       const r = hi - Math.floor(idx / W);
+      if (idx < 0 || r > hi) continue;
+      seen.add(`${x},${r}`);
       if (r >= base) traversed.push({ x, r });
     }
+    // No column may be open for the full height of the chunk: that keeps every
+    // slide within two neighbouring chunks, so this local check stays exact.
+    let fullColumn = false;
+    for (let x = 1; x < W - 1 && !fullColumn; x++) fullColumn = this.clearAbove(x, base - 1, base + CH);
+    // Items already placed in the chunks below that are still reachable.
+    let itemsReachable = 0;
+    for (const prev of [this.chunks[idx - 1], this.chunks[idx - 2]]) {
+      if (!prev) continue;
+      for (const p of [...prev.coins, ...prev.orbs, ...prev.powerups]) if (seen.has(`${p.x},${p.r}`)) itemsReachable++;
+    }
     return {
-      ok: res.goalReached && locksInChunk.length === 0,
+      itemsReachable,
+      ok: res.goalReached && locks.length === 0 && !fullColumn,
       goalReached: res.goalReached,
-      softLocks: locksInChunk.length,
+      softLocks: locks.length,
       stops,
+      confirm,
       traversed,
     };
   }
@@ -217,7 +267,8 @@ export class EndlessMazeGenerator {
       if (prev !== TILE.EMPTY) continue;
       this.rows[c.r][c.x] = TILE.SPIKE;
       const check = this.validate(chunk.base);
-      if (check.ok) {
+      // A spike may not cut off items placed in the chunks below.
+      if (check.ok && check.itemsReachable >= result.itemsReachable) {
         result = check;
         placed++;
       } else {

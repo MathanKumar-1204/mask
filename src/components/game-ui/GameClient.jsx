@@ -37,7 +37,10 @@ export default function GameClient() {
   const latest = useRef({});
   const hud = useHud(inst?.hud);
 
-  latest.current = { progress, phase, run, finishRun, startRun };
+  // Keep the latest values for bus callbacks without re-subscribing them.
+  useEffect(() => {
+    latest.current = { progress, phase, run, finishRun, startRun };
+  });
 
   useEffect(() => {
     const saved = window.localStorage.getItem(DPAD_KEY);

@@ -51,8 +51,9 @@ export class EndlessGameScene extends BaseGameScene {
   ensureWorld(playerRow) {
     this.gen.ensureRows(Math.max(0, playerRow) + 64);
     const chunks = this.gen.chunks;
-    // Render a chunk once the chunk above it exists (wall edges need it).
-    for (let i = 0; i < chunks.length - 1; i++) {
+    // Render a chunk once two chunks exist above it: by then its terrain and
+    // items are final (the generator may still prune unreachable items).
+    for (let i = 0; i < chunks.length - 2; i++) {
       if (!this.rendered.has(i) && !this.culledBelow?.(i)) this.spawnChunk(chunks[i]);
     }
   }
