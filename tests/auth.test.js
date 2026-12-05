@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hashPassword, verifyPassword, signToken, verifyToken } from "../src/lib/auth.js";
+import { hashPassword, verifyPassword, signToken, verifyToken, assertAuthConfigured, ServerConfigError } from "../src/lib/auth.js";
 import { rateLimit } from "../src/lib/rateLimit.js";
 
 test("password hashing is salted and verifiable", async () => {
@@ -35,4 +35,20 @@ test("rate limiter blocks after the limit", () => {
   const r = rateLimit(key, { limit: 3, windowMs: 60_000 });
   assert.equal(r.ok, false);
   assert.ok(r.retryAfter > 0);
+});
+
+test("production without AUTH_SECRET fails with a config error before anything is signed", () => {
+  const env = { ...process.env };
+  try {
+    process.env.NODE_ENV = "production";
+    delete process.env.AUTH_SECRET;
+    assert.throws(() => assertAuthConfigured(), ServerConfigError);
+    assert.throws(() => signToken({ a: 1 }), ServerConfigError);
+    process.env.AUTH_SECRET = "short";
+    assert.throws(() => assertAuthConfigured(), ServerConfigError);
+    process.env.AUTH_SECRET = "x".repeat(32);
+    assert.doesNotThrow(() => assertAuthConfigured());
+  } finally {
+    process.env = env;
+  }
 });

@@ -1,12 +1,13 @@
 import { connectDB } from "@/lib/mongodb";
 import { json, error, handler } from "@/lib/api";
 import { validateLogin, readJson } from "@/lib/validation";
-import { verifyPassword, setSessionCookie, getGuestId, clientIp } from "@/lib/auth";
+import { assertAuthConfigured, verifyPassword, setSessionCookie, getGuestId, clientIp } from "@/lib/auth";
 import { rateLimit } from "@/lib/rateLimit";
 import { loadProgress, migrateGuest } from "@/lib/progressService";
 import User from "@/models/User";
 
 export const POST = handler(async (request) => {
+  assertAuthConfigured();
   const rl = rateLimit(`auth:${clientIp(request)}`, { limit: 10, windowMs: 60_000 });
   if (!rl.ok) return error("Too many attempts. Try again shortly.", 429);
   const v = validateLogin(await readJson(request));

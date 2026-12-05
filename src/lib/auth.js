@@ -8,13 +8,27 @@ export const GUEST_COOKIE = "tr_guest";
 const SESSION_TTL_S = 60 * 60 * 24 * 30;
 const DEV_SECRET = "temple-rush-dev-only-secret-change-me";
 
+/** Thrown when the server is missing required configuration (reported as 503). */
+export class ServerConfigError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "ServerConfigError";
+    this.status = 503;
+  }
+}
+
 function secret() {
   const s = process.env.AUTH_SECRET;
   if (s && s.length >= 32) return s;
   if (process.env.NODE_ENV === "production") {
-    throw new Error("AUTH_SECRET must be set (32+ characters) in production");
+    throw new ServerConfigError("AUTH_SECRET must be set (32+ characters) in production");
   }
   return DEV_SECRET;
+}
+
+/** Fail fast before any database write if tokens cannot be signed. */
+export function assertAuthConfigured() {
+  secret();
 }
 
 /* ------------------------------------------------------------ passwords */
