@@ -58,7 +58,7 @@ in the browser and online features show as offline.
 2. Import the repository into Vercel (framework preset: Next.js).
 3. Add `MONGODB_URI`, `MONGODB_DB` and `AUTH_SECRET` under Project → Settings →
    Environment Variables.
-4. Deploy. `GET /api/health` reports whether the database is reachable.
+4. Redeploy (environment variables only apply to new deployments). `GET /api/health` should show `"online": true, "auth": "ok"`. If `auth` is `"missing"` or `"too_short"`, the secret isn't reaching that deployment.
 
 Indexes are created by Mongoose on first use. In large deployments, create
 them ahead of time and set `autoIndex` off.

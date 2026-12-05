@@ -50,14 +50,15 @@ Status key: ✅ done · ⚠️ done with caveats · ⏳ outstanding
 - ✅ Master/music/SFX volume and mute, saved locally; audio stays off until the player turns it on
 
 ## Phase 7: Quality ✅
-- ✅ `npm test`: 59 tests (levels, generator, movement, scoring, progression, score verification, auth, validation)
+- ✅ `npm test`: 61 tests (levels, generator, movement, scoring, progression, score verification, auth, validation)
 - ✅ `npm run lint` is clean
 - ✅ `npm run build` succeeds (25 routes)
 - ✅ Browser-verified: movement, buffering, coin pickup, a full 1-1 clear with rewards and unlock, Endless climb and game over, every page renders
 
 ## Outstanding / known limitations ⏳
 - ⏳ End-to-end test of the online flow against MongoDB Atlas (see Phase 5)
-- ⏳ Real-device mobile testing (touch, swipe, D-pad). Only tested at emulated sizes.
+- ⚠️ Mobile layout reworked and checked at emulated sizes (375×812, 360×640, 780×360 landscape): compact one-row toolbar and HUD, full-screen menus/results on phones, D-pad only during a run, side-mounted D-pad in landscape with the site header hidden, canvas refits on rotation/resize
+- ⏳ Real-device mobile testing (touch, swipe, D-pad, iOS Safari address bar). Only tested at emulated sizes.
 - ⏳ 60 fps was not measured: the development preview pane throttles animation frames, so gameplay was checked by stepping the game loop manually
 - ⏳ The per-IP rate limiter lives in memory per serverless instance. The per-player database limit is the real backstop. Use Redis/Upstash for a global IP limit if needed.
 - ⏳ Rare Endless chunks take up to ~90 ms to generate (median is a few ms). Chunks are generated well ahead, but moving generation to a Web Worker would remove the occasional hitch.

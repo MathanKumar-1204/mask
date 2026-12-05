@@ -5,16 +5,16 @@ import { useHud } from "@/hooks/useHud";
 import { formatTime } from "@/utils/format";
 
 const Cell = ({ label, children, color = "text-ink" }) => (
-  <div className="flex min-w-0 flex-col items-start bg-deep px-3 py-1.5">
+  <div className="flex min-w-0 flex-col items-start bg-deep px-2 py-1 sm:px-3 sm:py-1.5 phone-landscape:py-0.5">
     <span className="font-display text-[7px] uppercase text-muted">{label}</span>
-    <span className={`truncate font-arcade text-2xl leading-6 ${color}`}>{children}</span>
+    <span className={`max-w-full truncate font-arcade text-xl leading-5 sm:text-2xl sm:leading-6 phone-landscape:text-xl phone-landscape:leading-5 ${color}`}>{children}</span>
   </div>
 );
 
 /** Arcade HUD rendered by React from the Phaser HUD store. */
 export default function GameHUD({ store }) {
   const h = useHud(store);
-  if (!h.mode) return <div className="h-[52px]" />;
+  if (!h.mode) return null;
   const endless = h.mode === "endless";
   const lives = Math.max(0, h.lives ?? 0);
   return (
@@ -49,7 +49,7 @@ export default function GameHUD({ store }) {
           </Cell>
         )}
       </div>
-      <div className="flex min-h-6 flex-wrap items-center gap-2 font-display text-[8px] uppercase">
+      <div className="flex flex-wrap items-center gap-2 font-display text-[8px] uppercase empty:hidden sm:min-h-6 sm:empty:flex phone-landscape:min-h-0 phone-landscape:empty:hidden">
         {endless && (
           <span className="inline-flex items-center gap-1 text-danger"><Heart size={12} fill="currentColor" />x{lives}</span>
         )}

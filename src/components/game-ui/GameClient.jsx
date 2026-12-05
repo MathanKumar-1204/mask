@@ -159,34 +159,37 @@ export default function GameClient() {
   const nextLevelId = run?.mode === "classic" ? LevelManager.next(run.levelId) : null;
   const nextUnlocked = nextLevelId && progress.unlockedLevels.includes(nextLevelId);
   const inRun = ["playing", "paused", "loading"].includes(phase);
+  const showDpad = dpad && inRun;
 
   return (
     <div
       ref={stageRef}
-      className={`mx-auto flex w-full flex-col gap-2 ${fullscreen ? "h-dvh max-w-none justify-center bg-void p-2" : "max-w-5xl px-2 pt-3 sm:px-4"}`}
+      data-dpad={showDpad}
+      data-fullscreen={fullscreen}
+      className={`game-root mx-auto flex w-full flex-col gap-2 ${fullscreen ? "h-dvh max-w-none justify-center bg-void p-2" : "max-w-5xl px-2 pt-2 sm:px-4 sm:pt-3 phone-landscape:gap-1 phone-landscape:pt-1"}`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex gap-2">
           {phase === "paused" ? (
             <PixelButton size="sm" variant="green" onClick={resume} aria-label="Resume">
-              <Play size={12} /> Resume
+              <Play size={12} /> <span className="hidden sm:inline phone-landscape:hidden">Resume</span>
             </PixelButton>
           ) : (
             <PixelButton size="sm" variant="cyan" onClick={pause} disabled={phase !== "playing"} aria-label="Pause">
-              <Pause size={12} /> Pause
+              <Pause size={12} /> <span className="hidden sm:inline phone-landscape:hidden">Pause</span>
             </PixelButton>
           )}
           <PixelButton size="sm" variant="orange" onClick={restart} disabled={!run || phase === "loading"} aria-label="Restart">
-            <RotateCcw size={12} /> Restart
+            <RotateCcw size={12} /> <span className="hidden sm:inline phone-landscape:hidden">Restart</span>
           </PixelButton>
           <PixelButton size="sm" variant="ghost" onClick={toMenu} disabled={phase === "select" || phase === "boot"} aria-label="Menu">
-            <Home size={12} /> Menu
+            <Home size={12} /> <span className="hidden sm:inline phone-landscape:hidden">Menu</span>
           </PixelButton>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <AudioToggle />
-          <button type="button" onClick={toggleDpad} className={`border-2 px-2 py-1.5 font-display text-[9px] ${dpad ? "border-neon-cyan text-neon-cyan" : "border-line text-muted"}`} aria-pressed={dpad}>
-            <Gamepad2 size={14} className="mr-1 inline" />D-PAD
+        <div className="flex items-center gap-2">
+          <AudioToggle labelClassName="hidden sm:inline phone-landscape:hidden" />
+          <button type="button" onClick={toggleDpad} className={`border-2 px-2 py-1.5 font-display text-[9px] ${dpad ? "border-neon-cyan text-neon-cyan" : "border-line text-muted"}`} aria-pressed={dpad} aria-label="On-screen D-pad">
+            <Gamepad2 size={14} className="inline sm:mr-1" /><span className="hidden sm:inline phone-landscape:hidden">D-PAD</span>
           </button>
           <button type="button" onClick={toggleFullscreen} className="border-2 border-line px-2 py-1.5 text-ink hover:border-neon-cyan" aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"}>
             {fullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
@@ -196,11 +199,8 @@ export default function GameClient() {
 
       <GameHUD store={inst?.hud} />
 
-      <div
-        className="pixel-border pixel-border-cyan relative mx-auto bg-void"
-        style={{ aspectRatio: "4 / 3", width: fullscreen ? "min(100%, calc((100dvh - 230px) * 4 / 3))" : "min(100%, calc((100dvh - 250px) * 4 / 3))", minWidth: 280 }}
-      >
-        <GameCanvas onReady={setInst} options={{ maskId: progress.equippedMask }} className="h-full w-full" />
+      <div className="game-stage pixel-border pixel-border-cyan relative mx-auto bg-void">
+        <GameCanvas onReady={setInst} options={{ maskId: progress.equippedMask }} className="absolute inset-0" />
 
         {phase === "boot" && (
           <div className="absolute inset-0 flex items-center justify-center font-display text-xs text-neon-cyan">
@@ -209,8 +209,8 @@ export default function GameClient() {
         )}
         {phase === "select" && <ModeSelect progress={progress} onStart={begin} />}
         {phase === "paused" && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-void/80 p-3" role="dialog" aria-modal="true" aria-label="Paused">
-            <div className="arcade-panel pixel-border pixel-border-cyan w-full max-w-xs p-5">
+          <div className="game-overlay flex overflow-y-auto bg-void/85 p-3" role="dialog" aria-modal="true" aria-label="Paused">
+            <div className="arcade-panel pixel-border pixel-border-cyan m-auto w-full max-w-xs p-5">
               <p className="text-center font-display text-base neon-cyan">PAUSED</p>
               <div className="mt-5">
                 <AudioSettings />
@@ -246,7 +246,7 @@ export default function GameClient() {
         <p className="text-center font-arcade text-lg text-muted">TIP: {hud.hint}</p>
       )}
 
-      {dpad && (
+      {showDpad && (
         <TouchControls
           orbs={hud.orbs ?? 0}
           onDir={(d) => inst?.bus.emit("cmd:dir", d)}

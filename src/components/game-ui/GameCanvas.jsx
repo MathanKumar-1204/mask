@@ -24,6 +24,7 @@ export default function GameCanvas({ onReady, options, className = "", style }) 
   useEffect(() => {
     let cancelled = false;
     let instance = null;
+    let resizeObs = null;
     (async () => {
       const display = cssVar("--font-press-start", "monospace");
       const body = cssVar("--font-vt323", "monospace");
@@ -36,6 +37,15 @@ export default function GameCanvas({ onReady, options, className = "", style }) 
       if (cancelled || !hostRef.current) return;
       instance = createGame(hostRef.current, { ...optionsRef.current, fonts: { display, body } });
       const created = instance;
+      // Phaser only refits on window resize; the host also changes size on
+      // rotation, D-pad toggles and HUD changes, so watch it directly.
+      if (typeof ResizeObserver !== "undefined") {
+        resizeObs = new ResizeObserver(() => {
+          const scale = created.game.scale;
+          if (scale?.getParentBounds()) scale.refresh();
+        });
+        resizeObs.observe(hostRef.current);
+      }
       // Debug handle for QA in development builds only.
       if (process.env.NODE_ENV !== "production") window.__templeRush = created;
       // Only hand the instance to React once textures exist and scenes can start.
@@ -46,6 +56,7 @@ export default function GameCanvas({ onReady, options, className = "", style }) 
     })();
     return () => {
       cancelled = true;
+      resizeObs?.disconnect();
       instance?.destroy();
     };
   }, []);
@@ -53,7 +64,7 @@ export default function GameCanvas({ onReady, options, className = "", style }) 
   return (
     <div
       ref={hostRef}
-      className={`game-canvas-host no-touch-scroll relative overflow-hidden bg-void ${className}`}
+      className={`game-canvas-host no-touch-scroll overflow-hidden bg-void ${className}`}
       style={style}
       onContextMenu={(e) => e.preventDefault()}
     />

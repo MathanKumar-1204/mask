@@ -14,9 +14,9 @@ export default function ModeSelect({ progress, onStart }) {
   const daily = getDailyChallenge();
 
   return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center overflow-y-auto bg-void/75 p-3">
-      <div className="grid w-full max-w-2xl gap-4 sm:grid-cols-2">
-        <div className="arcade-panel pixel-border pixel-border-yellow p-5">
+    <div className="game-overlay flex overflow-y-auto bg-void/90 p-3 sm:bg-void/80">
+      <div className="m-auto grid w-full max-w-2xl gap-4 py-2 sm:grid-cols-2">
+        <div className="arcade-panel pixel-border pixel-border-yellow p-4 sm:p-5">
           <p className="flex items-center gap-2 font-display text-xs text-neon-yellow">
             <MapIcon size={16} /> CLASSIC ADVENTURE
           </p>
@@ -33,7 +33,7 @@ export default function ModeSelect({ progress, onStart }) {
             </PixelButton>
           </div>
         </div>
-        <div className="arcade-panel pixel-border pixel-border-orange p-5">
+        <div className="arcade-panel pixel-border pixel-border-orange p-4 sm:p-5">
           <p className="flex items-center gap-2 font-display text-xs text-neon-orange">
             <InfinityIcon size={16} /> ENDLESS ESCAPE
           </p>

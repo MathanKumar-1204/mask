@@ -23,7 +23,7 @@ export default function Header() {
   const isActive = (href) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className="sticky top-0 z-40 border-b-4 border-line bg-void/90 backdrop-blur-sm">
+    <header className="site-header sticky top-0 z-40 border-b-4 border-line bg-void/90 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
         <Link href="/" className="group flex items-center gap-3" aria-label="Temple Rush home">
           <PixelSprite name="player" mask={progress.equippedMask} scale={2.5} className="transition-transform group-hover:-translate-y-1" />

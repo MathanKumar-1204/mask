@@ -52,3 +52,19 @@ test("production without AUTH_SECRET fails with a config error before anything i
     process.env = env;
   }
 });
+
+test("secret tolerates surrounding whitespace/quotes and reports status", async () => {
+  const { authSecretStatus } = await import("../src/lib/auth.js");
+  const env = { ...process.env };
+  try {
+    delete process.env.NEXTAUTH_SECRET;
+    delete process.env.AUTH_SECRET;
+    assert.equal(authSecretStatus(), "missing");
+    process.env.AUTH_SECRET = "abc";
+    assert.equal(authSecretStatus(), "too_short");
+    process.env.AUTH_SECRET = `  "${"y".repeat(40)}"\n`;
+    assert.equal(authSecretStatus(), "ok");
+  } finally {
+    process.env = env;
+  }
+});

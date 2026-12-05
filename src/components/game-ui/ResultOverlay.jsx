@@ -30,7 +30,7 @@ export default function ResultOverlay({ kind, result, user, onRetry, onNext, onM
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="absolute inset-0 z-20 flex items-center justify-center overflow-y-auto bg-void/80 p-3"
+      className="game-overlay flex overflow-y-auto bg-void/90 p-3 sm:bg-void/80"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -39,7 +39,7 @@ export default function ResultOverlay({ kind, result, user, onRetry, onNext, onM
         initial={{ scale: 0.8, y: 20 }}
         animate={{ scale: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 260, damping: 20 }}
-        className={`arcade-panel pixel-border w-full max-w-md p-5 ${complete ? "pixel-border-green" : "pixel-border-red"}`}
+        className={`arcade-panel pixel-border m-auto w-full max-w-md p-4 sm:p-5 ${complete ? "pixel-border-green" : "pixel-border-red"}`}
       >
         <h2 className={`text-center font-display text-base sm:text-lg ${complete ? "neon-green" : "neon-red"}`}>{title}</h2>
 
@@ -47,7 +47,7 @@ export default function ResultOverlay({ kind, result, user, onRetry, onNext, onM
           <div className="mt-4 flex justify-center gap-3" aria-label={`${s.stars} of 3 stars`}>
             {[1, 2, 3].map((i) => (
               <motion.span key={i} initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.2 + i * 0.18 }}>
-                <Star size={40} className={i <= s.stars ? "text-neon-yellow" : "text-line"} fill="currentColor" />
+                <Star size={36} className={i <= s.stars ? "text-neon-yellow" : "text-line"} fill="currentColor" />
               </motion.span>
             ))}
           </div>

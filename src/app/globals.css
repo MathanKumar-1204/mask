@@ -222,3 +222,65 @@ input[type="range"].range-arcade::-moz-range-thumb {
   color: var(--color-neon-yellow);
   text-decoration: underline;
 }
+
+
+/* ------------------------------------------------------------ game page layout */
+/* Phones held sideways: very little height, plenty of width. */
+@custom-variant phone-landscape (@media (orientation: landscape) and (max-height: 500px));
+
+/* The pixel border adds a 4px margin on each side, hence the -8px. */
+.game-stage {
+  margin: 4px auto;
+  aspect-ratio: 4 / 3;
+  width: min(calc(100% - 8px), calc((100dvh - 250px) * 4 / 3));
+  min-width: 240px;
+}
+.game-root[data-dpad="true"] .game-stage {
+  width: min(calc(100% - 8px), calc((100dvh - 400px) * 4 / 3));
+}
+/* Short portrait phones: smaller D-pad so everything fits without scrolling. */
+@media (orientation: portrait) and (max-height: 720px) {
+  .game-touch { padding-top: 2px; padding-bottom: 2px; }
+  .game-touch .dpad-cell { width: 3rem; height: 3rem; }
+  .game-touch .pulse-btn { width: 4.25rem; height: 4.25rem; }
+  .game-root[data-dpad="true"] .game-stage {
+    width: min(calc(100% - 8px), calc((100dvh - 370px) * 4 / 3));
+  }
+}
+.game-root[data-fullscreen="true"] .game-stage {
+  width: min(calc(100% - 8px), calc((100dvh - 150px) * 4 / 3));
+}
+
+/* Menus and results: full screen on phones, inside the game box on larger screens. */
+.game-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+/* Centre the panel (the pixel border's own margin would otherwise win over m-auto). */
+.game-overlay > * { margin: auto; }
+@media (min-width: 640px) and (min-height: 501px) {
+  .game-overlay {
+    position: absolute;
+    z-index: 20;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Give the game the whole height: hide the site header and size by height. */
+  :root:has(.game-root) .site-header { display: none; }
+  .game-root .game-stage,
+  .game-root[data-dpad="true"] .game-stage,
+  .game-root[data-fullscreen="true"] .game-stage {
+    width: min(calc(100% - 8px), calc((100dvh - 104px) * 4 / 3));
+    min-width: 0;
+  }
+  /* D-pad and pulse float in the side margins beside the game. */
+  .game-touch {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 30;
+    pointer-events: none;
+  }
+  .game-touch > * { pointer-events: auto; }
+}

@@ -36,7 +36,7 @@ export default function DemoGame({ levelId = "demo", className = "" }) {
   return (
     <div ref={wrap} className={`relative ${className}`}>
       <div className="relative w-full" style={{ aspectRatio: "4 / 3" }} onPointerDown={() => setFocused(true)}>
-        <GameCanvas onReady={setInst} options={{ autoStart: { mode: "classic", levelId, demo: true, maskId: "explorer" } }} className="h-full w-full" />
+        <GameCanvas onReady={setInst} options={{ autoStart: { mode: "classic", levelId, demo: true, maskId: "explorer" } }} className="absolute inset-0" />
         {!focused && (
           <button
             type="button"

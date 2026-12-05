@@ -17,11 +17,24 @@ export class ServerConfigError extends Error {
   }
 }
 
+/** Read the signing secret, tolerating stray whitespace or quotes pasted into the dashboard. */
+function readSecret() {
+  const raw = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? "";
+  return raw.trim().replace(/^(['"])(.*)$/, "$2");
+}
+
+/** "ok" | "missing" | "too_short": safe to report, never reveals the value. */
+export function authSecretStatus() {
+  const s = readSecret();
+  if (!s) return "missing";
+  return s.length >= 32 ? "ok" : "too_short";
+}
+
 function secret() {
-  const s = process.env.AUTH_SECRET;
-  if (s && s.length >= 32) return s;
+  const s = readSecret();
+  if (s.length >= 32) return s;
   if (process.env.NODE_ENV === "production") {
-    throw new ServerConfigError("AUTH_SECRET must be set (32+ characters) in production");
+    throw new ServerConfigError(`AUTH_SECRET is ${authSecretStatus() === "missing" ? "not set" : "shorter than 32 characters"} in this deployment`);
   }
   return DEV_SECRET;
 }

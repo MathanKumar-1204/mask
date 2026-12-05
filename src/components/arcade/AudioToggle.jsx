@@ -5,7 +5,7 @@ import { getAudio } from "@/game/systems/AudioManager";
 import { useAudioSettings } from "@/hooks/useAudioSettings";
 
 /** Sound on/off. Audio is off until the player explicitly turns it on. */
-export default function AudioToggle({ className = "" }) {
+export default function AudioToggle({ className = "", labelClassName = "" }) {
   const s = useAudioSettings();
   return (
     <button
@@ -21,7 +21,7 @@ export default function AudioToggle({ className = "" }) {
       aria-label={s.enabled ? "Turn sound off" : "Turn sound on"}
     >
       {s.enabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
-      <span>{s.enabled ? "Sound on" : "Sound off"}</span>
+      <span className={labelClassName}>{s.enabled ? "Sound on" : "Sound off"}</span>
     </button>
   );
 }
