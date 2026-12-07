@@ -46,6 +46,10 @@ export class BaseGameScene extends Phaser.Scene {
     this.playerTextures = generatePlayerTextures(this, this.runData.maskId);
     this.events.on("input:ability", () => this.usePulse());
     this.events.once("shutdown", () => this.cleanup());
+    // The view changes size on phones (rotation, D-pad toggle): re-fit the camera.
+    const onResize = () => this.fitCamera?.();
+    this.scale.on("resize", onResize);
+    this.events.once("shutdown", () => this.scale.off("resize", onResize));
   }
 
   createPlayer(x, y) {
@@ -74,6 +78,18 @@ export class BaseGameScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * Zoom the camera in so a maze narrower than the view fills its width (no
+   * empty bands beside it on wide screens), while still showing at least
+   * `minRows` rows. Returns the visible world size.
+   */
+  zoomToWidth(mapWidth, minRows) {
+    const cam = this.cameras.main;
+    const z = Math.max(1, Math.min(cam.width / mapWidth, cam.height / (minRows * T)));
+    cam.setZoom(z);
+    return { vw: cam.width / z, vh: cam.height / z };
+  }
+
   playerTile() {
     return { x: this.mover.occupiedX, y: this.mover.occupiedY };
   }
@@ -87,6 +103,9 @@ export class BaseGameScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(80);
+    // Long level names must still fit the narrow zoomed view on phones.
+    const room = cam.width / cam.zoom - 12;
+    if (t1.width > room) t1.setScale(room / t1.width);
     const t2 = this.add
       .text(cx, cy + 12, subtitle || "", { fontFamily: this.fonts.display, fontSize: "8px", color: "#00E5FF", stroke: "#080B12", strokeThickness: 3 })
       .setOrigin(0.5)

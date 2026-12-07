@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { GAME_CONFIG } from "./config/gameConfig.js";
 import { createEventBus, createHudStore } from "./systems/EventBus.js";
 import { getAudio } from "./systems/AudioManager.js";
+import { viewSizeFor } from "./systems/viewport.js";
 import { BootScene } from "./scenes/BootScene.js";
 import { PreloadScene } from "./scenes/PreloadScene.js";
 import { MenuScene } from "./scenes/MenuScene.js";
@@ -25,12 +26,14 @@ const STOPPABLE = [...GAMEPLAY, "GameOverScene", "MenuScene"];
 export function createGame(parent, options = {}) {
   const bus = createEventBus();
   const hud = createHudStore();
+  const rect = parent.getBoundingClientRect();
+  const initial = viewSizeFor(rect.width, rect.height);
 
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
-    width: GAME_CONFIG.viewWidth,
-    height: GAME_CONFIG.viewHeight,
+    width: initial.width,
+    height: initial.height,
     backgroundColor: GAME_CONFIG.backgroundColor,
     pixelArt: true,
     roundPixels: true,
@@ -82,6 +85,17 @@ export function createGame(parent, options = {}) {
     game,
     bus,
     hud,
+    /** Match the internal resolution to the host's CSS size (zoomed view on phones). */
+    resize(width, height) {
+      const next = viewSizeFor(width, height);
+      const scale = game.scale;
+      if (!scale) return;
+      if (scale.gameSize.width !== next.width || scale.gameSize.height !== next.height) {
+        scale.setGameSize(next.width, next.height);
+      } else if (scale.getParentBounds()) {
+        scale.refresh();
+      }
+    },
     destroy() {
       offs.forEach((off) => off());
       game.events.off(Phaser.Core.Events.HIDDEN, onHidden);

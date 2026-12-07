@@ -228,15 +228,17 @@ input[type="range"].range-arcade::-moz-range-thumb {
 /* Phones held sideways: very little height, plenty of width. */
 @custom-variant phone-landscape (@media (orientation: landscape) and (max-height: 500px));
 
-/* The pixel border adds a 4px margin on each side, hence the -8px. */
+/* The stage fills the page width and the height left over by the controls.
+   The game renders it zoomed in (src/game/systems/viewport.js) and the camera
+   follows the player, so any shape works: only part of the maze is on screen.
+   The pixel border adds a 4px margin on each side, hence the -8px. */
 .game-stage {
   margin: 4px auto;
-  aspect-ratio: 4 / 3;
-  width: min(calc(100% - 8px), calc((100dvh - 250px) * 4 / 3));
-  min-width: 240px;
+  width: calc(100% - 8px);
+  height: max(240px, calc(100dvh - 250px));
 }
 .game-root[data-dpad="true"] .game-stage {
-  width: min(calc(100% - 8px), calc((100dvh - 400px) * 4 / 3));
+  height: max(220px, calc(100dvh - 400px));
 }
 /* Short portrait phones: smaller D-pad so everything fits without scrolling. */
 @media (orientation: portrait) and (max-height: 720px) {
@@ -244,11 +246,11 @@ input[type="range"].range-arcade::-moz-range-thumb {
   .game-touch .dpad-cell { width: 3rem; height: 3rem; }
   .game-touch .pulse-btn { width: 4.25rem; height: 4.25rem; }
   .game-root[data-dpad="true"] .game-stage {
-    width: min(calc(100% - 8px), calc((100dvh - 370px) * 4 / 3));
+    height: max(200px, calc(100dvh - 370px));
   }
 }
 .game-root[data-fullscreen="true"] .game-stage {
-  width: min(calc(100% - 8px), calc((100dvh - 150px) * 4 / 3));
+  height: max(240px, calc(100dvh - 150px));
 }
 
 /* Menus and results: full screen on phones, inside the game box on larger screens. */
@@ -272,6 +274,10 @@ input[type="range"].range-arcade::-moz-range-thumb {
   .game-root .game-stage,
   .game-root[data-dpad="true"] .game-stage,
   .game-root[data-fullscreen="true"] .game-stage {
+    height: calc(100dvh - 104px);
+  }
+  /* Leave the side margins free for the floating D-pad and pulse button. */
+  .game-root[data-dpad="true"] .game-stage {
     width: min(calc(100% - 8px), calc((100dvh - 104px) * 4 / 3));
     min-width: 0;
   }

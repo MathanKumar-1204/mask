@@ -166,7 +166,7 @@ export default function GameClient() {
       ref={stageRef}
       data-dpad={showDpad}
       data-fullscreen={fullscreen}
-      className={`game-root mx-auto flex w-full flex-col gap-2 ${fullscreen ? "h-dvh max-w-none justify-center bg-void p-2" : "max-w-5xl px-2 pt-2 sm:px-4 sm:pt-3 phone-landscape:gap-1 phone-landscape:pt-1"}`}
+      className={`game-root mx-auto flex w-full flex-col gap-2 ${fullscreen ? "h-dvh max-w-none justify-center bg-void p-2" : "max-w-none px-2 pt-2 sm:px-4 sm:pt-3 phone-landscape:gap-1 phone-landscape:pt-1"}`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex gap-2">

@@ -36,9 +36,10 @@ export class EndlessGameScene extends BaseGameScene {
     this.surgeGlow = this.add.rectangle(0, 0, mw, 6, 0xff3b5c, 0.35).setOrigin(0, 1).setDepth(35);
 
     const cam = this.cameras.main;
-    cam.scrollX = -(cam.width - mw) / 2;
-    this.camY = this.player.sprite.y - cam.height * 0.62;
-    cam.scrollY = this.camY;
+    this.mapWidth = mw;
+    this.fitCamera();
+    this.camY = this.player.sprite.y - (cam.height / cam.zoom) * 0.62;
+    cam.scrollY = this.camY - this.camOffsetY;
 
     this.hud.reset({ mode: "endless", levelName: "Endless Escape", lives: this.lives, score: 0, coins: 0, orbs: 0, timeMs: 0, rows: 0, voidGap: 0 });
     this.powerups.publish();
@@ -127,9 +128,23 @@ export class EndlessGameScene extends BaseGameScene {
 
     // Camera follows upward smoothly.
     const cam = this.cameras.main;
-    const target = this.player.sprite.y - cam.height * 0.55;
+    const target = this.player.sprite.y - (cam.height / cam.zoom) * 0.55;
     this.camY += (target - this.camY) * Math.min(1, dt * 6);
-    cam.scrollY = Math.round(this.camY);
+    this.fitCamera();
+    cam.scrollY = Math.round(this.camY - this.camOffsetY);
+  }
+
+  /** Centre the shaft; when it is wider than the (zoomed phone) view, follow the player sideways. */
+  fitCamera() {
+    const cam = this.cameras.main;
+    const mw = this.mapWidth;
+    // The shaft fills the width on wide screens, keeping 9 rows in view to see what's coming.
+    const { vw, vh } = this.zoomToWidth(mw, 9);
+    // A zoomed camera's scroll is offset by half the hidden margin: convert from the visible top-left.
+    const ox = (cam.width - vw) / 2;
+    this.camOffsetY = (cam.height - vh) / 2;
+    const left = mw <= vw ? -(vw - mw) / 2 : Math.max(0, Math.min(mw - vw, this.player.sprite.x - vw / 2));
+    cam.scrollX = Math.round(left - ox);
   }
 
   caught() {

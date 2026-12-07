@@ -47,16 +47,7 @@ export class ClassicGameScene extends BaseGameScene {
     this.createPlayer(level.start.x, level.start.y);
     this.lives = data.demo ? 9 : GAME_CONFIG.classic.startingLives;
 
-    // Camera: center small maps, follow large ones.
-    const cam = this.cameras.main;
-    const mw = width * T;
-    const mh = height * T;
-    if (mw <= cam.width && mh <= cam.height) {
-      cam.setScroll(-(cam.width - mw) / 2, -(cam.height - mh) / 2);
-    } else {
-      cam.setBounds(Math.min(0, (mw - cam.width) / 2), Math.min(0, (mh - cam.height) / 2), Math.max(mw, cam.width), Math.max(mh, cam.height));
-      cam.startFollow(this.player.sprite, true, 0.15, 0.15);
-    }
+    this.fitCamera();
     if (level.dark) this.setupDarkness();
 
     this.hud.reset({
@@ -78,6 +69,21 @@ export class ClassicGameScene extends BaseGameScene {
     this.showBanner(data.demo ? "DEMO" : `${level.id}  ${level.name.toUpperCase()}`, data.demo ? "TRY IT!" : "GET READY");
     this.state = "playing";
     if (!data.demo) this.bus.emit("run:started", { mode: "classic", levelId: level.id });
+  }
+
+  /**
+   * Follow the player, clamped to the maze. On an axis where the maze is
+   * smaller than the view the bounds pin it centred; on phones the zoomed view
+   * shows only part of the maze and scrolls as the player slides.
+   */
+  fitCamera() {
+    const cam = this.cameras.main;
+    const mw = this.level.width * T;
+    const mh = this.level.height * T;
+    const { vw, vh } = this.zoomToWidth(mw, 8);
+    cam.setBounds(Math.min(0, (mw - vw) / 2), Math.min(0, (mh - vh) / 2), Math.max(mw, vw), Math.max(mh, vh));
+    if (cam._follow !== this.player.sprite) cam.startFollow(this.player.sprite, true, 0.2, 0.2);
+    else cam.centerOn(this.player.sprite.x, this.player.sprite.y);
   }
 
   onSwitch() {

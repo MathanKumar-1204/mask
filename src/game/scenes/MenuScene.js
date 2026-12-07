@@ -26,6 +26,7 @@ export class MenuScene extends Phaser.Scene {
     const title = this.add
       .text(width / 2, height / 2 - 40, "TEMPLE RUSH", { fontFamily: fonts.display, fontSize: "22px", color: "#F9E547", stroke: "#FF8C42", strokeThickness: 2 })
       .setOrigin(0.5);
+    if (title.width > width - 16) title.setScale((width - 16) / title.width);
     this.tweens.add({ targets: title, y: title.y - 4, duration: 900, yoyo: true, repeat: -1, ease: "Sine.InOut" });
 
     const { keys } = generatePlayerTextures(this, this.game.launchOptions?.maskId || "explorer");
@@ -39,5 +40,10 @@ export class MenuScene extends Phaser.Scene {
       .text(width / 2, height - 30, "CHOOSE A MODE TO START", { fontFamily: fonts.display, fontSize: "8px", color: "#00E5FF" })
       .setOrigin(0.5);
     this.tweens.add({ targets: prompt, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
+
+    // Lay the attract screen out again when the view changes size (phones).
+    const onResize = () => this.scene.restart();
+    this.scale.once("resize", onResize);
+    this.events.once("shutdown", () => this.scale.off("resize", onResize));
   }
 }

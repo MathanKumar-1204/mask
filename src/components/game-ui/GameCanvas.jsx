@@ -40,9 +40,9 @@ export default function GameCanvas({ onReady, options, className = "", style }) 
       // Phaser only refits on window resize; the host also changes size on
       // rotation, D-pad toggles and HUD changes, so watch it directly.
       if (typeof ResizeObserver !== "undefined") {
-        resizeObs = new ResizeObserver(() => {
-          const scale = created.game.scale;
-          if (scale?.getParentBounds()) scale.refresh();
+        resizeObs = new ResizeObserver(([entry]) => {
+          const { width, height } = entry.contentRect;
+          created.resize(width, height);
         });
         resizeObs.observe(hostRef.current);
       }
